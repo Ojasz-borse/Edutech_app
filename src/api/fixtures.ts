@@ -16,7 +16,7 @@ import {
 
 export function gradeToTier(grade: number): GradeTier {
   if (grade <= 4) return 1;
-  if (grade <= 7) return 2;
+  if (grade <= 8) return 2;
   return 3;
 }
 

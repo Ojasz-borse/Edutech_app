@@ -37,16 +37,20 @@ export function Button({
         : variant === 'secondary'
           ? '#F1F5F9'
           : 'transparent';
+
+  const isLightCyan = bg.toUpperCase() === '#38BDF8';
   const fg =
     variant === 'primary' || variant === 'danger'
-      ? '#FFFFFF'
+      ? isLightCyan
+        ? '#0F172A'
+        : '#FFFFFF'
       : SAAS_THEME.ink;
 
   return (
     <AnimatedPressable
       onPress={onPress}
       onPressIn={() => {
-        scale.value = withSpring(0.97);
+        scale.value = withSpring(0.965);
       }}
       onPressOut={() => {
         scale.value = withSpring(1);
@@ -65,12 +69,21 @@ export function Button({
           opacity: disabled || loading ? 0.55 : 1,
           flexDirection: 'row',
           gap: 8,
+          ...(variant === 'primary' || variant === 'danger'
+            ? {
+                shadowColor: bg,
+                shadowOpacity: 0.25,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 4 },
+                elevation: 3,
+              }
+            : null),
         },
         animStyle,
       ]}
     >
       {loading ? <ActivityIndicator size="small" color={fg} /> : icon}
-      <Text style={{ color: fg, fontSize: 15, fontWeight: '700' }}>{label}</Text>
+      <Text style={{ color: fg, fontSize: 15, fontWeight: '800', letterSpacing: 0.2 }}>{label}</Text>
     </AnimatedPressable>
   );
 }

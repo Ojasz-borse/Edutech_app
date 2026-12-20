@@ -12,6 +12,7 @@ export interface TierTheme {
   primary: string;
   primaryText: string;
   accent: string;
+  secondaryAccent: string;
   ink: string;
   muted: string;
   cardRadius: number;
@@ -28,19 +29,20 @@ export const TIER_THEMES: Record<GradeTier, TierTheme> = {
     tier: 1,
     name: 'Playful Explorers',
     gradeRange: 'Grades 1–4',
-    tagline: 'Bright colors, big buttons & fun rewards!',
+    tagline: 'Bright colors, bouncy animations & fun rewards!',
     bg: '#FFFBEB', // Warm sunny cream
     surface: '#FFFFFF',
     surfaceAlt: '#FEF3C7',
-    border: '#FDE68A',
+    border: '#FCD34D',
     primary: '#F97316', // Cheerful orange
     primaryText: '#FFFFFF',
     accent: '#06B6D4', // Bright cyan
+    secondaryAccent: '#EC4899', // Playful pink
     ink: '#1E293B',
     muted: '#64748B',
-    cardRadius: 24,
-    minTouchHeight: 60, // >= 56dp
-    titleSize: 22,
+    cardRadius: 26,
+    minTouchHeight: 62,
+    titleSize: 23,
     bodySize: 16,
     showXpBar: false,
     showTelemetry: false,
@@ -49,15 +51,16 @@ export const TIER_THEMES: Record<GradeTier, TierTheme> = {
   2: {
     tier: 2,
     name: 'Quest & Arena',
-    gradeRange: 'Grades 5–7',
-    tagline: 'Earn XP, climb streaks & unlock badges',
-    bg: '#F5F3FF', // Soft violet tint
+    gradeRange: 'Grades 5–8',
+    tagline: 'Level up XP, crush streaks & dominate the arena!',
+    bg: '#F3E8FF', // Vibrant violet-tinted arena
     surface: '#FFFFFF',
     surfaceAlt: '#EDE9FE',
-    border: '#DDD6FE',
-    primary: '#7C3AED', // Energetic violet
+    border: '#C4B5FD',
+    primary: '#7C3AED', // Electric violet
     primaryText: '#FFFFFF',
-    accent: '#10B981', // Emerald XP accent
+    accent: '#10B981', // Emerald XP
+    secondaryAccent: '#F59E0B', // Gold streak
     ink: '#1E1B4B',
     muted: '#5B21B6',
     cardRadius: 18,
@@ -66,20 +69,21 @@ export const TIER_THEMES: Record<GradeTier, TierTheme> = {
     bodySize: 15,
     showXpBar: true,
     showTelemetry: false,
-    availableGames: ['TUG_OF_WAR', 'CASTLE_CONQUEROR', 'AI_DEBATE'],
+    availableGames: ['TUG_OF_WAR', 'CASTLE_CONQUEROR', 'AI_DEBATE', 'AI_SCIENCE_LAB'],
   },
   3: {
     tier: 3,
-    name: 'Academic & Lab',
-    gradeRange: 'Grades 8–10',
-    tagline: 'Precision telemetry, STEM labs & structured debate',
-    bg: '#0F172A', // Sleek dark slate lab
-    surface: '#1E293B',
-    surfaceAlt: '#334155',
-    border: '#334155',
-    primary: '#38BDF8', // Cyan telemetry accent
-    primaryText: '#0F172A',
-    accent: '#34D399',
+    name: 'Academic & STEM Pro',
+    gradeRange: 'Grades 9–10',
+    tagline: 'Precision telemetry, STEM labs & board-level prep',
+    bg: '#0B1120', // Deep sleek slate
+    surface: '#162032',
+    surfaceAlt: '#1E293B',
+    border: '#293548',
+    primary: '#38BDF8', // Crisp cyan
+    primaryText: '#0B1120',
+    accent: '#34D399', // Emerald telemetry
+    secondaryAccent: '#818CF8', // Indigo accent
     ink: '#F8FAFC',
     muted: '#94A3B8',
     cardRadius: 12,
@@ -110,6 +114,6 @@ export const SAAS_THEME = {
 
 export function getTierTheme(grade?: number): TierTheme {
   if (!grade || grade <= 4) return TIER_THEMES[1];
-  if (grade <= 7) return TIER_THEMES[2];
+  if (grade <= 8) return TIER_THEMES[2];
   return TIER_THEMES[3];
 }
