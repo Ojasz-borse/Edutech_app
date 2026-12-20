@@ -1,0 +1,27 @@
+{
+  "functions": {
+    "targets": [
+      "auth-service",
+      "school-teacher-service",
+      "attendance-service",
+      "billing-service",
+      "contest-service",
+      "game-service",
+      "ai-service",
+      "cron-attendance-alarm",
+      "cron-contest-closer",
+      "cron-subscription-check"
+    ],
+    "ignore": [
+      "**/node_modules/**",
+      "**/.env"
+    ],
+    "source": "functions"
+  },
+  "appsail": [
+    {
+      "source": "appsail-games",
+      "name": "appsail-games"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "attendance-service",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^6.9.15",
+    "zcatalyst-sdk-node": "^2.1.0"
+  }
+}

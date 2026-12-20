@@ -1,0 +1,12 @@
+{
+  "name": "edtech-catalyst-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-tenant B2B EdTech Platform backend for Zoho Catalyst (Serverless Functions + Data Store + Cron + AppSail)",
+  "scripts": {
+    "sync:shared": "node scripts/sync-shared.js",
+    "install:all": "node scripts/install-all.js",
+    "dev": "node local-dev/server.js",
+    "dev:socket": "node appsail-games/index.js"
+  }
+}

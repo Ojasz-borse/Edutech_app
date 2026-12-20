@@ -1,0 +1,10 @@
+{
+  "deployment": {
+    "name": "attendance-service",
+    "stack": "node20",
+    "type": "advancedio"
+  },
+  "execution": {
+    "main": "index.js"
+  }
+}

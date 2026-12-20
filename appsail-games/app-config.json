@@ -1,0 +1,6 @@
+{
+  "command": "node index.js",
+  "build_path": ".",
+  "stack": "node20",
+  "env_variables": {}
+}

@@ -1,0 +1,205 @@
+{
+  "tables": [
+    {
+      "table_name": "schools",
+      "columns": [
+        { "column_name": "school_code", "data_type": "varchar(20)", "is_unique": true, "is_mandatory": true, "search_index": true },
+        { "column_name": "school_name", "data_type": "varchar(150)", "is_mandatory": true },
+        { "column_name": "official_email", "data_type": "varchar(150)", "is_unique": true, "is_mandatory": true, "search_index": true },
+        { "column_name": "phone", "data_type": "varchar(20)", "is_mandatory": true },
+        { "column_name": "address", "data_type": "text", "is_mandatory": true },
+        { "column_name": "school_start_time", "data_type": "varchar(10)", "is_mandatory": true },
+        { "column_name": "school_end_time", "data_type": "varchar(10)", "is_mandatory": true },
+        { "column_name": "working_days_json", "data_type": "text", "is_mandatory": true },
+        { "column_name": "require_approval", "data_type": "boolean", "default_value": false },
+        { "column_name": "password_hash", "data_type": "varchar(255)", "is_mandatory": true },
+        { "column_name": "admin_user_id", "data_type": "varchar(60)", "is_mandatory": true }
+      ]
+    },
+    {
+      "table_name": "school_subscriptions",
+      "columns": [
+        { "column_name": "school_id", "data_type": "foreign key(schools.ROWID)", "is_unique": true, "is_mandatory": true, "search_index": true },
+        { "column_name": "plan_tier", "data_type": "varchar(20)", "is_mandatory": true },
+        { "column_name": "status", "data_type": "varchar(20)", "is_mandatory": true },
+        { "column_name": "max_teachers", "data_type": "int", "is_mandatory": true },
+        { "column_name": "max_students", "data_type": "int", "is_mandatory": true },
+        { "column_name": "features_json", "data_type": "text", "is_mandatory": true },
+        { "column_name": "trial_ends_at", "data_type": "datetime", "is_mandatory": true },
+        { "column_name": "renews_at", "data_type": "datetime", "is_mandatory": true },
+        { "column_name": "grace_ends_at", "data_type": "datetime" }
+      ]
+    },
+    {
+      "table_name": "teachers",
+      "columns": [
+        { "column_name": "school_id", "data_type": "foreign key(schools.ROWID)", "is_mandatory": true, "search_index": true },
+        { "column_name": "teacher_name", "data_type": "varchar(120)", "is_mandatory": true },
+        { "column_name": "email", "data_type": "varchar(150)", "search_index": true },
+        { "column_name": "password_hash", "data_type": "varchar(255)", "is_mandatory": true },
+        { "column_name": "address", "data_type": "text", "is_mandatory": true },
+        { "column_name": "class_teaching", "data_type": "int", "is_mandatory": true, "search_index": true },
+        { "column_name": "is_class_teacher", "data_type": "boolean", "is_mandatory": true },
+        { "column_name": "subject_teaching", "data_type": "varchar(80)", "is_mandatory": true },
+        { "column_name": "phone_number", "data_type": "varchar(20)", "is_mandatory": true },
+        { "column_name": "teacher_start_time", "data_type": "varchar(10)", "is_mandatory": true },
+        { "column_name": "teacher_end_time", "data_type": "varchar(10)", "is_mandatory": true },
+        { "column_name": "is_active", "data_type": "boolean", "default_value": true },
+        { "column_name": "approval_status", "data_type": "varchar(20)", "default_value": "APPROVED" }
+      ]
+    },
+    {
+      "table_name": "students",
+      "columns": [
+        { "column_name": "school_id", "data_type": "foreign key(schools.ROWID)", "is_mandatory": true, "search_index": true },
+        { "column_name": "student_name", "data_type": "varchar(120)", "is_mandatory": true },
+        { "column_name": "roll_number", "data_type": "varchar(30)", "is_mandatory": true, "search_index": true },
+        { "column_name": "password_hash", "data_type": "varchar(255)", "is_mandatory": true },
+        { "column_name": "phone_number", "data_type": "varchar(20)", "is_mandatory": true },
+        { "column_name": "parent_email", "data_type": "varchar(150)", "is_mandatory": true },
+        { "column_name": "parent_phone", "data_type": "varchar(20)", "is_mandatory": true },
+        { "column_name": "class_grade", "data_type": "int", "is_mandatory": true, "search_index": true },
+        { "column_name": "age", "data_type": "int", "is_mandatory": true },
+        { "column_name": "is_active", "data_type": "boolean", "default_value": true },
+        { "column_name": "approval_status", "data_type": "varchar(20)", "default_value": "APPROVED" },
+        { "column_name": "xp", "data_type": "int", "default_value": 50 },
+        { "column_name": "streak_days", "data_type": "int", "default_value": 1 },
+        { "column_name": "badges_json", "data_type": "text" }
+      ]
+    },
+    {
+      "table_name": "attendance_records",
+      "columns": [
+        { "column_name": "school_id", "data_type": "foreign key(schools.ROWID)", "is_mandatory": true, "search_index": true },
+        { "column_name": "student_id", "data_type": "foreign key(students.ROWID)", "is_mandatory": true, "search_index": true },
+        { "column_name": "student_name", "data_type": "varchar(120)", "is_mandatory": true },
+        { "column_name": "roll_number", "data_type": "varchar(30)", "is_mandatory": true, "search_index": true },
+        { "column_name": "class_grade", "data_type": "int", "is_mandatory": true, "search_index": true },
+        { "column_name": "attendance_date", "data_type": "varchar(10)", "is_mandatory": true, "search_index": true },
+        { "column_name": "status", "data_type": "varchar(15)", "is_mandatory": true },
+        { "column_name": "marked_by", "data_type": "varchar(120)", "is_mandatory": true },
+        { "column_name": "alert_sent", "data_type": "boolean", "default_value": false }
+      ]
+    },
+    {
+      "table_name": "notification_logs",
+      "columns": [
+        { "column_name": "school_id", "data_type": "foreign key(schools.ROWID)", "is_mandatory": true, "search_index": true },
+        { "column_name": "student_id", "data_type": "foreign key(students.ROWID)", "is_mandatory": true, "search_index": true },
+        { "column_name": "student_name", "data_type": "varchar(120)", "is_mandatory": true },
+        { "column_name": "roll_number", "data_type": "varchar(30)", "is_mandatory": true },
+        { "column_name": "channel", "data_type": "varchar(10)", "is_mandatory": true },
+        { "column_name": "recipient", "data_type": "varchar(150)", "is_mandatory": true },
+        { "column_name": "status", "data_type": "varchar(15)", "is_mandatory": true, "search_index": true },
+        { "column_name": "provider_ref", "data_type": "varchar(100)" },
+        { "column_name": "message_preview", "data_type": "text" },
+        { "column_name": "retry_count", "data_type": "int", "default_value": 0 }
+      ]
+    },
+    {
+      "table_name": "questions",
+      "columns": [
+        { "column_name": "school_id", "data_type": "foreign key(schools.ROWID)", "is_mandatory": true, "search_index": true },
+        { "column_name": "teacher_id", "data_type": "foreign key(teachers.ROWID)", "is_mandatory": true },
+        { "column_name": "class_grade", "data_type": "int", "is_mandatory": true, "search_index": true },
+        { "column_name": "subject", "data_type": "varchar(80)", "is_mandatory": true, "search_index": true },
+        { "column_name": "topic_taught", "data_type": "varchar(120)", "is_mandatory": true, "search_index": true },
+        { "column_name": "question_type", "data_type": "varchar(20)", "is_mandatory": true },
+        { "column_name": "prompt", "data_type": "text", "is_mandatory": true },
+        { "column_name": "options_json", "data_type": "text", "is_mandatory": true },
+        { "column_name": "correct_answer", "data_type": "text", "is_mandatory": true },
+        { "column_name": "marks", "data_type": "int", "default_value": 1 }
+      ]
+    },
+    {
+      "table_name": "contests",
+      "columns": [
+        { "column_name": "school_id", "data_type": "foreign key(schools.ROWID)", "is_mandatory": true, "search_index": true },
+        { "column_name": "teacher_id", "data_type": "foreign key(teachers.ROWID)", "is_mandatory": true },
+        { "column_name": "title", "data_type": "varchar(150)", "is_mandatory": true },
+        { "column_name": "class_grade", "data_type": "int", "is_mandatory": true, "search_index": true },
+        { "column_name": "subject", "data_type": "varchar(80)", "is_mandatory": true },
+        { "column_name": "topics_json", "data_type": "text", "is_mandatory": true },
+        { "column_name": "question_ids_json", "data_type": "text", "is_mandatory": true },
+        { "column_name": "start_time", "data_type": "datetime", "is_mandatory": true },
+        { "column_name": "end_time", "data_type": "datetime", "is_mandatory": true },
+        { "column_name": "duration_minutes", "data_type": "int", "is_mandatory": true },
+        { "column_name": "status", "data_type": "varchar(20)", "is_mandatory": true, "search_index": true }
+      ]
+    },
+    {
+      "table_name": "contest_submissions",
+      "columns": [
+        { "column_name": "school_id", "data_type": "foreign key(schools.ROWID)", "is_mandatory": true, "search_index": true },
+        { "column_name": "contest_id", "data_type": "foreign key(contests.ROWID)", "is_mandatory": true, "search_index": true },
+        { "column_name": "student_id", "data_type": "foreign key(students.ROWID)", "is_mandatory": true, "search_index": true },
+        { "column_name": "student_name", "data_type": "varchar(120)", "is_mandatory": true },
+        { "column_name": "roll_number", "data_type": "varchar(30)", "is_mandatory": true, "search_index": true },
+        { "column_name": "answers_json", "data_type": "text", "is_mandatory": true },
+        { "column_name": "topic_accuracy_json", "data_type": "text", "is_mandatory": true },
+        { "column_name": "score", "data_type": "int", "is_mandatory": true },
+        { "column_name": "total_marks", "data_type": "int", "is_mandatory": true },
+        { "column_name": "rank", "data_type": "int", "default_value": 1 },
+        { "column_name": "submitted_at", "data_type": "datetime", "is_mandatory": true }
+      ]
+    },
+    {
+      "table_name": "teams",
+      "columns": [
+        { "column_name": "school_id", "data_type": "foreign key(schools.ROWID)", "is_mandatory": true, "search_index": true },
+        { "column_name": "teacher_id", "data_type": "foreign key(teachers.ROWID)", "is_mandatory": true },
+        { "column_name": "class_grade", "data_type": "int", "is_mandatory": true, "search_index": true },
+        { "column_name": "team_name", "data_type": "varchar(100)", "is_mandatory": true },
+        { "column_name": "member_student_ids_json", "data_type": "text", "is_mandatory": true },
+        { "column_name": "wins", "data_type": "int", "default_value": 0 },
+        { "column_name": "losses", "data_type": "int", "default_value": 0 }
+      ]
+    },
+    {
+      "table_name": "game_sessions",
+      "columns": [
+        { "column_name": "school_id", "data_type": "foreign key(schools.ROWID)", "is_mandatory": true, "search_index": true },
+        { "column_name": "teacher_id", "data_type": "foreign key(teachers.ROWID)", "is_mandatory": true },
+        { "column_name": "class_grade", "data_type": "int", "is_mandatory": true, "search_index": true },
+        { "column_name": "game_type", "data_type": "varchar(30)", "is_mandatory": true },
+        { "column_name": "match_format", "data_type": "varchar(20)", "is_mandatory": true },
+        { "column_name": "sync_mode", "data_type": "varchar(20)", "is_mandatory": true },
+        { "column_name": "participant_a_id", "data_type": "varchar(60)", "is_mandatory": true },
+        { "column_name": "participant_a_name", "data_type": "varchar(120)", "is_mandatory": true },
+        { "column_name": "participant_b_id", "data_type": "varchar(60)", "is_mandatory": true },
+        { "column_name": "participant_b_name", "data_type": "varchar(120)", "is_mandatory": true },
+        { "column_name": "scheduled_start", "data_type": "datetime", "is_mandatory": true },
+        { "column_name": "scheduled_end", "data_type": "datetime", "is_mandatory": true },
+        { "column_name": "score_a", "data_type": "int", "default_value": 0 },
+        { "column_name": "score_b", "data_type": "int", "default_value": 0 },
+        { "column_name": "current_turn", "data_type": "varchar(5)", "default_value": "A" },
+        { "column_name": "winner_id", "data_type": "varchar(60)" },
+        { "column_name": "status", "data_type": "varchar(20)", "default_value": "LIVE", "search_index": true }
+      ]
+    },
+    {
+      "table_name": "game_moves",
+      "columns": [
+        { "column_name": "school_id", "data_type": "foreign key(schools.ROWID)", "is_mandatory": true, "search_index": true },
+        { "column_name": "game_session_id", "data_type": "foreign key(game_sessions.ROWID)", "is_mandatory": true, "search_index": true },
+        { "column_name": "actor_id", "data_type": "varchar(60)", "is_mandatory": true },
+        { "column_name": "actor_name", "data_type": "varchar(120)", "is_mandatory": true },
+        { "column_name": "move_payload_json", "data_type": "text", "is_mandatory": true },
+        { "column_name": "is_correct", "data_type": "boolean", "default_value": false },
+        { "column_name": "points_delta", "data_type": "int", "default_value": 0 }
+      ]
+    }
+  ],
+  "cache_segments": [
+    {
+      "segment_name": "attendance_pins",
+      "ttl_seconds": 300,
+      "key_pattern": "pin:<school_id>:<class_grade>"
+    },
+    {
+      "segment_name": "ai_rate_limit",
+      "ttl_seconds": 3600,
+      "key_pattern": "ai_quota:<school_id>:<student_id>:<hour_bucket>"
+    }
+  ]
+}
