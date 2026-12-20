@@ -2,7 +2,7 @@
   "deployment": {
     "name": "cron-contest-closer",
     "stack": "node20",
-    "type": "cron"
+    "type": "job"
   },
   "execution": {
     "main": "index.js"

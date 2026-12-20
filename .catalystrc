@@ -1,0 +1,29 @@
+{
+  "defaults": {
+    "project": 1
+  },
+  "actives": {
+    "project": 1,
+    "env": 1
+  },
+  "projects": [
+    {
+      "idx": 1,
+      "id": "110460000000026001",
+      "name": "Edutech-Platform",
+      "domain": {
+        "id": "50049255769",
+        "name": "edutech-platform-60099791176.development"
+      },
+      "timezone": "America/Chicago",
+      "env": [
+        {
+          "idx": 1,
+          "id": "60099791176",
+          "name": "Development",
+          "type": 3
+        }
+      ]
+    }
+  ]
+}

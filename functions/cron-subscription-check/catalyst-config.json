@@ -2,7 +2,7 @@
   "deployment": {
     "name": "cron-subscription-check",
     "stack": "node20",
-    "type": "cron"
+    "type": "job"
   },
   "execution": {
     "main": "index.js"

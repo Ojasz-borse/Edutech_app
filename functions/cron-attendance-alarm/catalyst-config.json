@@ -2,7 +2,7 @@
   "deployment": {
     "name": "cron-attendance-alarm",
     "stack": "node20",
-    "type": "cron"
+    "type": "job"
   },
   "execution": {
     "main": "index.js"
