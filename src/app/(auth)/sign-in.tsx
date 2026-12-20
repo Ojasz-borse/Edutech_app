@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Zap } from 'lucide-react-native';
 import { DemoPresetKey } from '@/store/useAuthStore';
+import { catalystClient } from '@/api/catalystClient';
+import { ApiError } from '@/api/contracts';
 import { useAuth } from '@/context/AuthContext';
 import { SAAS_THEME } from '@/theme/tiers';
 import { Button } from '@/components/Button';
@@ -20,7 +22,7 @@ const DEMO_LOGINS: { key: DemoPresetKey; label: string; route: string }[] = [
 ];
 
 export default function SignInScreen() {
-  const { switchDemoPreset } = useAuth();
+  const { switchDemoPreset, setSession } = useAuth();
   const showToast = useToast((s) => s.show);
 
   const [identifier, setIdentifier] = useState('ananya.601@xyzacademy.edu.in');
@@ -31,28 +33,30 @@ export default function SignInScreen() {
   const [forgotOpen, setForgotOpen] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
 
-  const handleSignIn = () => {
+  const handleSignIn = async () => {
     const next: Record<string, string> = {};
     if (!identifier.trim()) next.identifier = 'Enter your email or roll number';
     if (password.length < 6) next.password = 'Password must be at least 6 characters';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      const lower = identifier.toLowerCase();
-      if (lower.includes('admin')) {
-        switchDemoPreset('SCHOOL_ADMIN');
+    try {
+      setLoading(true);
+      const res = await catalystClient.login(identifier.trim(), password);
+      setSession(res.session);
+      if (res.session.role === 'SCHOOL_ADMIN') {
         router.replace('/(admin)' as never);
-      } else if (lower.includes('teacher') || lower.includes('priya')) {
-        switchDemoPreset('TEACHER');
+      } else if (res.session.role === 'TEACHER') {
         router.replace('/(teacher)' as never);
       } else {
-        switchDemoPreset('STUDENT_TIER_2');
         router.replace('/(student)' as never);
       }
-    }, 350);
+    } catch (e) {
+      const err = e as ApiError;
+      showToast(err.message || 'Invalid credentials', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const quickDemo = (d: (typeof DEMO_LOGINS)[number]) => {

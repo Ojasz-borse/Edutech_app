@@ -1,3 +1,5 @@
+import { catalystClient } from './catalystClient';
+import { useAuthStore } from '@/store/useAuthStore';
 import {
   AIDebateTurnRequest,
   AIDebateTurnResponse,
@@ -110,7 +112,7 @@ function generateSchoolCode(name: string): string {
   return `${prefix}-${digits}`;
 }
 
-export const mockClient: IEdTechApiClient = {
+export const localMockClient: IEdTechApiClient = {
   async registerSchool(req: RegisterSchoolRequest): Promise<RegisterSchoolResponse> {
     await waitAndCheckError();
     const school_id = `sch_${Date.now()}`;
@@ -752,3 +754,21 @@ export const mockClient: IEdTechApiClient = {
     };
   },
 };
+
+function shouldUseMock(methodName: string, args: unknown[]): boolean {
+  if (mockConfig.errorMode !== 'NONE') return true;
+  if (methodName === 'getClassStrength' && args[0] === 'sch_xyz_001') return true;
+  if (methodName.startsWith('register')) return false;
+  const jwt = useAuthStore.getState().session?.jwt;
+  if (!jwt || jwt.startsWith('demo.jwt.') || jwt.startsWith('mock.jwt.')) return true;
+  return false;
+}
+
+export const mockClient: IEdTechApiClient = new Proxy(localMockClient, {
+  get(target, prop: keyof IEdTechApiClient) {
+    return (...args: unknown[]) => {
+      const impl = shouldUseMock(String(prop), args) ? target : catalystClient;
+      return (impl[prop] as (...a: unknown[]) => unknown)(...args);
+    };
+  },
+});

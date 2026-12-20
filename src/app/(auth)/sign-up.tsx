@@ -91,7 +91,7 @@ export default function SignUpScreen() {
           mapZodErrors(parsed.error.issues);
           return;
         }
-        const res = await mockClient.registerSchool(parsed.data);
+        const res = await mockClient.registerSchool({ ...parsed.data, password } as never);
         setSession(res.session);
         setGeneratedCode(res.school.school_code);
         return;
@@ -113,7 +113,7 @@ export default function SignUpScreen() {
           mapZodErrors(parsed.error.issues);
           return;
         }
-        const res = await mockClient.registerTeacher(parsed.data);
+        const res = await mockClient.registerTeacher({ ...parsed.data, password } as never);
         setSession(res.session);
         router.replace('/(teacher)' as never);
         return;
@@ -133,7 +133,7 @@ export default function SignUpScreen() {
         mapZodErrors(parsed.error.issues);
         return;
       }
-      const res = await mockClient.registerStudent(parsed.data);
+      const res = await mockClient.registerStudent({ ...parsed.data, password } as never);
       setSession(res.session);
       router.replace('/(student)' as never);
     } catch (e) {
