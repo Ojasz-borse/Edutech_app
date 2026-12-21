@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { FileSpreadsheet, Plus, Trophy } from 'lucide-react-native';
+import { Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { FileSpreadsheet, Plus, Trophy, Upload, X } from 'lucide-react-native';
 import { mockClient } from '@/api/mockClient';
 import { questionSchema } from '@/api/schemas';
 import { Contest, ContestReportSummary, Question, QuestionType } from '@/api/contracts';
@@ -20,7 +20,14 @@ export default function TeacherContestsScreen() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [contests, setContests] = useState<Contest[]>([]);
   const [report, setReport] = useState<ContestReportSummary | null>(null);
+const SAMPLE_CSV = `subject,topic_taught,question_type,prompt,options,correct_answer,marks
+Mathematics,Fractions,MCQ,What is 1/2 + 1/4?,1/4|1/2|3/4|1,3/4,5
+Science,Acids & Bases,TRUE_FALSE,Lemon juice turns blue litmus red.,True|False,True,5`;
+
   const [showAddQ, setShowAddQ] = useState(false);
+  const [showCsvModal, setShowCsvModal] = useState(false);
+  const [csvText, setCsvText] = useState(SAMPLE_CSV);
+  const [importingCsv, setImportingCsv] = useState(false);
 
   const [subject, setSubject] = useState('Mathematics');
   const [topic, setTopic] = useState('Fractions');
@@ -68,6 +75,83 @@ export default function TeacherContestsScreen() {
     load();
   };
 
+  const handleImportCsv = async () => {
+    if (!session || !csvText.trim()) return;
+    const lines = csvText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length < 2) {
+      showToast('CSV must include header row and at least 1 question row.', 'error');
+      return;
+    }
+
+    setImportingCsv(true);
+    let imported = 0;
+    let skipped = 0;
+
+    for (let i = 1; i < lines.length; i += 1) {
+      const cols = lines[i].split(',').map((c) => c.trim());
+      if (cols.length < 6) {
+        skipped += 1;
+        continue;
+      }
+      const [sub, top, qtRaw, prm, optsRaw, ans, marksRaw] = cols;
+      const qt = (['MCQ', 'TRUE_FALSE', 'SHORT_ANSWER'].includes(qtRaw) ? qtRaw : 'MCQ') as QuestionType;
+      const opts =
+        qt === 'TRUE_FALSE'
+          ? ['True', 'False']
+          : qt === 'SHORT_ANSWER'
+            ? [ans]
+            : optsRaw.split('|').map((o) => o.trim()).filter(Boolean);
+
+      const parsed = questionSchema.safeParse({
+        class_grade: classGrade,
+        subject: sub,
+        topic_taught: top,
+        question_type: qt,
+        prompt: prm,
+        options: opts,
+        correct_answer: ans,
+        marks: Number(marksRaw) || 5,
+      });
+
+      if (!parsed.success) {
+        skipped += 1;
+        continue;
+      }
+
+      try {
+        await mockClient.createQuestion({ school_id: session.school_id, teacher_id: session.user_id, ...parsed.data });
+        imported += 1;
+      } catch {
+        skipped += 1;
+      }
+    }
+
+    setImportingCsv(false);
+    setShowCsvModal(false);
+    showToast(`Imported ${imported} question(s)${skipped ? `, skipped ${skipped}` : ''}.`);
+    load();
+  };
+
+  const handlePickCsvFile = () => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const inputEl = document.createElement('input');
+    inputEl.type = 'file';
+    inputEl.accept = '.csv,text/csv';
+    inputEl.onchange = () => {
+      const file = inputEl.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') setCsvText(reader.result);
+      };
+      reader.readAsText(file);
+    };
+    inputEl.click();
+  };
+
   const publishContest = async () => {
     if (!session || !contestTitle.trim() || questions.length === 0) return;
     await mockClient.createContest({
@@ -94,14 +178,72 @@ export default function TeacherContestsScreen() {
         <Text style={{ fontSize: 16, fontWeight: '800', color: SAAS_THEME.ink }}>
           Question Bank ({questions.length})
         </Text>
-        <Pressable
-          onPress={() => setShowAddQ((v) => !v)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: SAAS_THEME.primary, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 }}
-        >
-          <Plus size={16} color="#FFFFFF" />
-          <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 12 }}>Add Item</Text>
-        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable
+            onPress={() => setShowCsvModal(true)}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              backgroundColor: '#EFF6FF',
+              borderWidth: 1,
+              borderColor: '#BFDBFE',
+              paddingHorizontal: 10,
+              paddingVertical: 8,
+              borderRadius: 10,
+            }}
+          >
+            <Upload size={14} color={SAAS_THEME.primary} />
+            <Text style={{ color: SAAS_THEME.primary, fontWeight: '700', fontSize: 12 }}>Import CSV</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setShowAddQ((v) => !v)}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: SAAS_THEME.primary, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 }}
+          >
+            <Plus size={16} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 12 }}>Add Item</Text>
+          </Pressable>
+        </View>
       </View>
+
+      <Modal visible={showCsvModal} transparent animationType="fade" onRequestClose={() => setShowCsvModal(false)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', justifyContent: 'center', padding: 20 }}>
+          <View style={{ backgroundColor: '#FFFFFF', borderRadius: 20, padding: 18 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <Text style={{ fontSize: 17, fontWeight: '800', color: SAAS_THEME.ink }}>Import Questions from CSV</Text>
+              <Pressable onPress={() => setShowCsvModal(false)}>
+                <X size={20} color={SAAS_THEME.muted} />
+              </Pressable>
+            </View>
+            <Text style={{ fontSize: 12, color: SAAS_THEME.muted, marginBottom: 10 }}>
+              Columns: subject,topic_taught,question_type,prompt,options (| separated),correct_answer,marks
+            </Text>
+            {Platform.OS === 'web' && (
+              <View style={{ marginBottom: 10 }}>
+                <Button label="Choose .csv File" variant="secondary" onPress={handlePickCsvFile} />
+              </View>
+            )}
+            <TextInput
+              value={csvText}
+              onChangeText={setCsvText}
+              multiline
+              numberOfLines={6}
+              style={{
+                borderWidth: 1,
+                borderColor: '#CBD5E1',
+                borderRadius: 12,
+                padding: 10,
+                fontSize: 12,
+                minHeight: 120,
+                textAlignVertical: 'top',
+                marginBottom: 12,
+                color: SAAS_THEME.ink,
+              }}
+            />
+            <Button label="Import Questions" onPress={handleImportCsv} loading={importingCsv} />
+          </View>
+        </View>
+      </Modal>
 
       {showAddQ && (
         <Card style={{ marginBottom: 14 }}>
