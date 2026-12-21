@@ -152,6 +152,23 @@ Science,Acids & Bases,TRUE_FALSE,Lemon juice turns blue litmus red.,True|False,T
     inputEl.click();
   };
 
+  const handleDownloadSampleCsv = () => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      setCsvText(SAMPLE_CSV);
+      showToast('Sample CSV loaded into editor!');
+      return;
+    }
+    const blob = new Blob([SAMPLE_CSV], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sample_questions.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   const publishContest = async () => {
     if (!session || !contestTitle.trim() || questions.length === 0) return;
     await mockClient.createContest({
@@ -218,11 +235,16 @@ Science,Acids & Bases,TRUE_FALSE,Lemon juice turns blue litmus red.,True|False,T
             <Text style={{ fontSize: 12, color: SAAS_THEME.muted, marginBottom: 10 }}>
               Columns: subject,topic_taught,question_type,prompt,options (| separated),correct_answer,marks
             </Text>
-            {Platform.OS === 'web' && (
-              <View style={{ marginBottom: 10 }}>
-                <Button label="Choose .csv File" variant="secondary" onPress={handlePickCsvFile} />
+            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+              {Platform.OS === 'web' && (
+                <View style={{ flex: 1 }}>
+                  <Button label="Choose .csv File" variant="secondary" onPress={handlePickCsvFile} />
+                </View>
+              )}
+              <View style={{ flex: 1 }}>
+                <Button label="Download Sample CSV" variant="outline" onPress={handleDownloadSampleCsv} />
               </View>
-            )}
+            </View>
             <TextInput
               value={csvText}
               onChangeText={setCsvText}
