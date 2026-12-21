@@ -47,17 +47,19 @@ export function CustomTabBar({
       style={{
         paddingBottom: Math.max(insets.bottom, 10),
         paddingTop: 8,
-        paddingHorizontal: 12,
+        paddingHorizontal: 14,
         backgroundColor: bgColor,
         borderTopWidth: 1,
         borderTopColor: borderColor,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-around',
+        gap: 6,
         shadowColor: '#0F172A',
-        shadowOpacity: 0.06,
-        shadowRadius: 10,
-        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.08,
+        shadowRadius: 14,
+        shadowOffset: { width: 0, height: -4 },
+        elevation: 8,
       }}
     >
       {state.routes.map((route, index) => {
