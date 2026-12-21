@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import Animated, {
   Easing,
@@ -12,7 +12,9 @@ import Animated, {
 import Svg, { Circle, Line, Path, Polygon, Rect } from 'react-native-svg';
 import { Clock, Flame, RotateCcw, Shield, Swords } from 'lucide-react-native';
 import { GameShell } from '@/games/GameShell';
-import { INITIAL_QUESTIONS } from '@/api/fixtures';
+import { gradeToTier } from '@/api/fixtures';
+import { getSyllabusDeck, SyllabusSubject } from '@/data/cbseQuestionBank';
+import { useAuthStore } from '@/store/useAuthStore';
 import { realtimeMock } from '@/api/realtimeMock';
 
 const MAX_HP = 100;
@@ -100,20 +102,17 @@ function CastleSvg({
   );
 }
 
+const SUBJECTS: SyllabusSubject[] = ['ALL', 'Mathematics', 'Science', 'English', 'Social Studies'];
+
 export default function CastleConquerorScreen() {
   const params = useLocalSearchParams<{ sessionId?: string; syncMode?: string; format?: string }>();
-  const playableQuestions = useMemo(
-    () => INITIAL_QUESTIONS.filter((q) => q.options.length >= 2),
-    []
-  );
-  const teamAQuestions = useMemo(
-    () => playableQuestions.filter((_, i) => i % 2 === 0),
-    [playableQuestions]
-  );
-  const teamBQuestions = useMemo(
-    () => playableQuestions.filter((_, i) => i % 2 === 1),
-    [playableQuestions]
-  );
+  const session = useAuthStore((s) => s.session);
+  const tier = gradeToTier(session?.class_grade ?? 6);
+  const [subject, setSubject] = useState<SyllabusSubject>('ALL');
+
+  const deck = useMemo(() => getSyllabusDeck(tier, subject), [tier, subject]);
+  const teamAQuestions = useMemo(() => deck.filter((_, i) => i % 2 === 0), [deck]);
+  const teamBQuestions = useMemo(() => deck.filter((_, i) => i % 2 === 1), [deck]);
 
   const [hpA, setHpA] = useState(MAX_HP);
   const [hpB, setHpB] = useState(MAX_HP);
@@ -315,6 +314,36 @@ export default function CastleConquerorScreen() {
       labelA="Team A Castle"
       labelB="Team B Castle"
     >
+      {/* Subject Selector */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {SUBJECTS.map((sub) => (
+            <Pressable
+              key={sub}
+              onPress={() => {
+                setSubject(sub);
+                setQIdxA(0);
+                setQIdxB(0);
+                setTimerA(QUESTION_SECONDS);
+                setTimerB(QUESTION_SECONDS);
+              }}
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+                borderRadius: 99,
+                backgroundColor: subject === sub ? '#2563EB' : '#FFFFFF',
+                borderWidth: 1,
+                borderColor: subject === sub ? '#1D4ED8' : '#CBD5E1',
+              }}
+            >
+              <Text style={{ fontSize: 11, fontWeight: '800', color: subject === sub ? '#FFFFFF' : '#475569' }}>
+                {sub === 'ALL' ? 'All Subjects' : sub}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </ScrollView>
+
       {/* Two-Castle Siege Battlefield */}
       <View
         onLayout={(e) => setArenaWidth(e.nativeEvent.layout.width)}

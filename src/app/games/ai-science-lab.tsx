@@ -23,7 +23,9 @@ import {
   Sparkles,
 } from 'lucide-react-native';
 import { mockClient } from '@/api/mockClient';
-import { ApiError } from '@/api/contracts';
+import { ApiError, GradeTier } from '@/api/contracts';
+import { gradeToTier } from '@/api/fixtures';
+import { CBSE_PRACTICALS, PracticalReagent } from '@/data/cbsePracticals';
 import { useAuthStore } from '@/store/useAuthStore';
 import { GameShell } from '@/games/GameShell';
 import { AppButton, ErrorBanner, StatusPill } from '@/components/ui';
@@ -137,13 +139,16 @@ const EXPERIMENTS: ExperimentSpec[] = [
 export default function AIScienceLabScreen() {
   const params = useLocalSearchParams<{ sessionId?: string; syncMode?: string; format?: string }>();
   const session = useAuthStore((s) => s.session);
+  const defaultTier = gradeToTier(session?.class_grade ?? 9);
 
+  const [selectedTier, setSelectedTier] = useState<GradeTier>(defaultTier);
+  const tierPracticals = CBSE_PRACTICALS.filter((p) => p.tier === selectedTier);
   const [expIdx, setExpIdx] = useState(0);
-  const exp = EXPERIMENTS[expIdx];
+  const exp = tierPracticals[expIdx] || tierPracticals[0];
 
   const [volA, setVolA] = useState(0);
   const [volB, setVolB] = useState(0);
-  const [activeReagent, setActiveReagent] = useState<ReagentSpec>(exp.reagents[0]);
+  const [activeReagent, setActiveReagent] = useState<PracticalReagent>(exp.reagents[0]);
   const [isPouring, setIsPouring] = useState(false);
   const [tempC, setTempC] = useState(25);
   const [question, setQuestion] = useState(exp.defaultQuestion);
@@ -212,8 +217,20 @@ export default function AIScienceLabScreen() {
     };
   }, []);
 
+  const selectTier = (t: GradeTier) => {
+    const list = CBSE_PRACTICALS.filter((p) => p.tier === t);
+    setSelectedTier(t);
+    setExpIdx(0);
+    setVolA(0);
+    setVolB(0);
+    setActiveReagent(list[0].reagents[0]);
+    setTempC(25);
+    setQuestion(list[0].defaultQuestion);
+    setAiResponse(null);
+  };
+
   const selectExperiment = (index: number) => {
-    const next = EXPERIMENTS[index];
+    const next = tierPracticals[index] || tierPracticals[0];
     setExpIdx(index);
     setVolA(0);
     setVolB(0);
@@ -308,10 +325,35 @@ export default function AIScienceLabScreen() {
       labelA="Lab Score"
       labelB="Practical"
     >
+      {/* Grade Tier Selector (10 CBSE Practicals per Tier) */}
+      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+        {([1, 2, 3] as GradeTier[]).map((t) => {
+          const active = selectedTier === t;
+          const label = t === 1 ? 'Grades 1–4 (10)' : t === 2 ? 'Grades 5–8 (10)' : 'Grades 9–10 (10)';
+          return (
+            <Pressable
+              key={t}
+              onPress={() => selectTier(t)}
+              style={{
+                flex: 1,
+                paddingVertical: 8,
+                borderRadius: 10,
+                backgroundColor: active ? '#38BDF8' : '#1E293B',
+                borderWidth: 1,
+                borderColor: active ? '#38BDF8' : '#334155',
+                alignItems: 'center',
+              }}
+            >
+              <Text style={{ color: active ? '#0F172A' : '#CBD5E1', fontWeight: '800', fontSize: 11 }}>{label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       {/* Experiment Tabs */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {EXPERIMENTS.map((item, idx) => {
+          {tierPracticals.map((item, idx) => {
             const active = idx === expIdx;
             return (
               <Pressable

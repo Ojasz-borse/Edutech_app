@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Clock, Trophy } from 'lucide-react-native';
 import { mockClient } from '@/api/mockClient';
 import { Contest, ContestSubmission, Question } from '@/api/contracts';
+import { CBSE_SYLLABUS } from '@/data/cbseSyllabus';
 import { useAuth } from '@/context/AuthContext';
 import { getTierTheme } from '@/theme/tiers';
 import { Button } from '@/components/Button';
@@ -19,6 +20,11 @@ export default function StudentContestsScreen() {
   const theme = getTierTheme(grade);
 
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<'CONTESTS' | 'WORKSHEETS'>('CONTESTS');
+  const [wsSubIdx, setWsSubIdx] = useState(0);
+  const [wsAnswers, setWsAnswers] = useState<Record<string, string>>({});
+  const syllabusSubjects = CBSE_SYLLABUS[theme.tier] || CBSE_SYLLABUS[2];
+  const activeSubject = syllabusSubjects[wsSubIdx] || syllabusSubjects[0];
   const [contests, setContests] = useState<Contest[]>([]);
   const [activeContest, setActiveContest] = useState<Contest | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -77,7 +83,113 @@ export default function StudentContestsScreen() {
         GRADE {grade} CONTESTS
       </Text>
 
-      {loading ? (
+      {/* Contests vs CBSE Chapter-Wise Worksheets Toggle */}
+      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+        <Pressable
+          onPress={() => setTab('CONTESTS')}
+          style={{
+            flex: 1,
+            paddingVertical: 10,
+            borderRadius: 12,
+            backgroundColor: tab === 'CONTESTS' ? theme.primary : theme.surface,
+            borderWidth: 1,
+            borderColor: tab === 'CONTESTS' ? theme.primary : theme.border,
+            alignItems: 'center',
+          }}
+        >
+          <Text style={{ fontWeight: '800', fontSize: 13, color: tab === 'CONTESTS' ? theme.primaryText : theme.ink }}>
+            Live Contests
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setTab('WORKSHEETS')}
+          style={{
+            flex: 1,
+            paddingVertical: 10,
+            borderRadius: 12,
+            backgroundColor: tab === 'WORKSHEETS' ? theme.primary : theme.surface,
+            borderWidth: 1,
+            borderColor: tab === 'WORKSHEETS' ? theme.primary : theme.border,
+            alignItems: 'center',
+          }}
+        >
+          <Text style={{ fontWeight: '800', fontSize: 13, color: tab === 'WORKSHEETS' ? theme.primaryText : theme.ink }}>
+            CBSE Worksheets
+          </Text>
+        </Pressable>
+      </View>
+
+      {tab === 'WORKSHEETS' ? (
+        <View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {syllabusSubjects.map((s, idx) => (
+                <Pressable
+                  key={s.subject}
+                  onPress={() => setWsSubIdx(idx)}
+                  style={{
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                    borderRadius: 99,
+                    backgroundColor: wsSubIdx === idx ? theme.primary : theme.surface,
+                    borderWidth: 1,
+                    borderColor: wsSubIdx === idx ? theme.primary : theme.border,
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: wsSubIdx === idx ? theme.primaryText : theme.ink }}>
+                    {s.subject}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </ScrollView>
+
+          {activeSubject.chapters.map((ch) => (
+            <Card key={ch.chapterNo} radius={theme.cardRadius} bg={theme.surface} borderColor={theme.border} style={{ marginBottom: 12 }}>
+              <Text style={{ fontSize: 11, fontWeight: '800', color: theme.primary }}>
+                CHAPTER {ch.chapterNo} • {activeSubject.subject.toUpperCase()}
+              </Text>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: theme.ink, marginTop: 2 }}>{ch.title}</Text>
+              <Text style={{ fontSize: 12, color: theme.muted, marginTop: 4, marginBottom: 10 }}>
+                Concepts: {ch.keyConcepts.join(' • ')}
+              </Text>
+
+              {ch.worksheet.map((wq, wIdx) => {
+                const picked = wsAnswers[wq.id];
+                const isRight = picked === wq.answer;
+                return (
+                  <View key={wq.id} style={{ paddingTop: 8, borderTopWidth: 1, borderTopColor: theme.border, marginTop: 8 }}>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: theme.ink, marginBottom: 6 }}>
+                      Q{wIdx + 1}. {wq.prompt}
+                    </Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                      {wq.options.map((opt) => (
+                        <Pressable
+                          key={opt}
+                          onPress={() => setWsAnswers((p) => ({ ...p, [wq.id]: opt }))}
+                          style={{
+                            paddingHorizontal: 10,
+                            paddingVertical: 7,
+                            borderRadius: 8,
+                            backgroundColor:
+                              picked === opt ? (isRight ? '#DCFCE7' : '#FEE2E2') : theme.surfaceAlt,
+                            borderWidth: 1,
+                            borderColor: picked === opt ? (isRight ? '#16A34A' : '#DC2626') : theme.border,
+                          }}
+                        >
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: theme.tier === 3 && picked !== opt ? '#F8FAFC' : '#0F172A' }}>
+                            {opt}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                );
+              })}
+            </Card>
+          ))}
+        </View>
+      ) : loading ? (
         <>
           <SkeletonBlock height={110} />
           <SkeletonBlock height={110} />
