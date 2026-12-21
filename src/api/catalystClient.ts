@@ -42,12 +42,17 @@ export const APPSAIL_SOCKET_URL =
   process.env.EXPO_PUBLIC_APPSAIL_SOCKET_URL ||
   'https://appsail-games-50049255769.development.catalystappsail.in';
 
-async function request<T>(service: string, path: string, options: RequestInit = {}): Promise<T> {
+async function request<T>(
+  service: string,
+  path: string,
+  options: RequestInit = {},
+  includeAuth = true
+): Promise<T> {
   const jwt = useAuthStore.getState().session?.jwt;
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...(jwt && !jwt.startsWith('demo.jwt.') && !jwt.startsWith('mock.jwt.')
-      ? { Authorization: `Bearer ${jwt}` }
+    ...(includeAuth && jwt && !jwt.startsWith('demo.jwt.') && !jwt.startsWith('mock.jwt.')
+      ? { 'X-Session-Token': jwt }
       : {}),
     ...((options.headers as Record<string, string>) || {}),
   };
@@ -74,31 +79,51 @@ export const catalystClient: IEdTechApiClient & {
   login(identifier: string, password: string, school_code?: string): Promise<{ session: AuthSession }>;
 } = {
   async login(identifier: string, password: string, school_code?: string) {
-    return request<{ session: AuthSession }>('auth-service', '/login', {
-      method: 'POST',
-      body: JSON.stringify({ identifier, password, school_code }),
-    });
+    return request<{ session: AuthSession }>(
+      'auth-service',
+      '/login',
+      {
+        method: 'POST',
+        body: JSON.stringify({ identifier, password, school_code }),
+      },
+      false
+    );
   },
 
   async registerSchool(req: RegisterSchoolRequest & { password?: string }): Promise<RegisterSchoolResponse> {
-    return request<RegisterSchoolResponse>('auth-service', '/register/school', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    });
+    return request<RegisterSchoolResponse>(
+      'auth-service',
+      '/register/school',
+      {
+        method: 'POST',
+        body: JSON.stringify(req),
+      },
+      false
+    );
   },
 
   async registerTeacher(req: RegisterTeacherRequest & { password?: string }): Promise<RegisterTeacherResponse> {
-    return request<RegisterTeacherResponse>('auth-service', '/register/teacher', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    });
+    return request<RegisterTeacherResponse>(
+      'auth-service',
+      '/register/teacher',
+      {
+        method: 'POST',
+        body: JSON.stringify(req),
+      },
+      false
+    );
   },
 
   async registerStudent(req: RegisterStudentRequest & { password?: string }): Promise<RegisterStudentResponse> {
-    return request<RegisterStudentResponse>('auth-service', '/register/student', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    });
+    return request<RegisterStudentResponse>(
+      'auth-service',
+      '/register/student',
+      {
+        method: 'POST',
+        body: JSON.stringify(req),
+      },
+      false
+    );
   },
 
   async getSchoolSummary(_schoolId: string): Promise<{
