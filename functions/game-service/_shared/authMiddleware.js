@@ -13,11 +13,13 @@ function verifyToken(token) {
 }
 
 function authMiddleware(req, _res, next) {
-  const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : null;
+  const sessionHeader = req.headers['x-session-token'];
+  const authHeader = req.headers.authorization || '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+  const token = sessionHeader ? String(sessionHeader).trim() : bearerToken;
 
   if (!token) {
-    return next(new ApiError(401, 'UNAUTHORIZED', 'Missing or invalid Authorization Bearer token.'));
+    return next(new ApiError(401, 'UNAUTHORIZED', 'Missing or invalid session token.'));
   }
 
   try {
