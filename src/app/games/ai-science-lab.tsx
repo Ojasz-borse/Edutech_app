@@ -10,8 +10,18 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Path, Rect } from 'react-native-svg';
-import { Beaker, CheckCircle2, FlaskConical, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react-native';
+import Svg, { Circle, Line, Path, Polygon, Rect } from 'react-native-svg';
+import {
+  AlertTriangle,
+  Beaker,
+  CheckCircle2,
+  ClipboardList,
+  Flame,
+  FlaskConical,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react-native';
 import { mockClient } from '@/api/mockClient';
 import { ApiError } from '@/api/contracts';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -23,83 +33,104 @@ interface ReagentSpec {
   formula: string;
   name: string;
   color: string;
+  targetMl: number;
 }
 
 interface ExperimentSpec {
   id: string;
   title: string;
+  aim: string;
   equation: string;
-  guide: string;
   reagents: [ReagentSpec, ReagentSpec];
   initialColor: string;
-  finalColor: string;
+  balancedColor: string;
+  excessAColor: string;
+  excessBColor: string;
   precipitateColor?: string;
-  reactionTitle: string;
-  observation: string;
+  balancedTitle: string;
+  balancedObs: string;
+  excessAObs: string;
+  excessBObs: string;
   defaultQuestion: string;
 }
 
 const EXPERIMENTS: ExperimentSpec[] = [
   {
     id: 'acid_base_v1',
-    title: '1. Acid-Base Neutralization',
+    title: '1. Acid-Base Titration',
+    aim: 'Neutralize 20 mL HCl using exactamente 20 mL NaOH.',
     equation: 'HCl + NaOH → NaCl + H₂O + Heat',
-    guide: 'Step 1: Pour HCl (Acid) -> Step 2: Pour NaOH (Base) to neutralize!',
     reagents: [
-      { id: 'HCL', formula: 'HCl', name: 'Hydrochloric Acid', color: '#EF4444' },
-      { id: 'NAOH', formula: 'NaOH', name: 'Sodium Hydroxide', color: '#8B5CF6' },
+      { id: 'HCL', formula: 'HCl', name: 'Hydrochloric Acid', color: '#EF4444', targetMl: 20 },
+      { id: 'NAOH', formula: 'NaOH', name: 'Sodium Hydroxide', color: '#8B5CF6', targetMl: 20 },
     ],
     initialColor: '#EF4444',
-    finalColor: '#14B8A6',
-    reactionTitle: 'NEUTRALIZED (pH 7)',
-    observation: 'Solution shifted to neutral teal (pH 7) & released exothermic heat!',
-    defaultQuestion: 'Why does mixing HCl and NaOH release heat?',
+    balancedColor: '#14B8A6',
+    excessAColor: '#DC2626',
+    excessBColor: '#7C3AED',
+    balancedTitle: 'NEUTRALIZED (pH 7.0)',
+    balancedObs: 'Exact 1:1 neutralization achieved! Solution turned emerald-teal (pH 7.0).',
+    excessAObs: 'Excess HCl! Solution is still strongly acidic (pH ~2) — add more NaOH.',
+    excessBObs: 'Excess NaOH! Solution turned strongly basic (pH ~12) with exothermic heat!',
+    defaultQuestion: 'What happens if we add more NaOH than HCl during titration?',
   },
   {
     id: 'catalytic_o2_v1',
-    title: '2. Catalytic O₂ Release',
+    title: '2. Catalytic O₂ Lab',
+    aim: 'Decompose 20 mL H₂O₂ using 10 mL MnO₂ catalyst.',
     equation: '2H₂O₂ —[MnO₂]→ 2H₂O + O₂↑',
-    guide: 'Step 1: Pour H₂O₂ -> Step 2: Add MnO₂ Catalyst for rapid O₂ bubbles!',
     reagents: [
-      { id: 'H2O2', formula: 'H₂O₂', name: 'Hydrogen Peroxide', color: '#38BDF8' },
-      { id: 'MNO2', formula: 'MnO₂', name: 'Manganese Dioxide', color: '#10B981' },
+      { id: 'H2O2', formula: 'H₂O₂', name: 'Hydrogen Peroxide', color: '#38BDF8', targetMl: 20 },
+      { id: 'MNO2', formula: 'MnO₂', name: 'Manganese Dioxide', color: '#10B981', targetMl: 10 },
     ],
     initialColor: '#38BDF8',
-    finalColor: '#0EA5E9',
-    reactionTitle: 'RAPID O₂ GAS!',
-    observation: 'MnO₂ lowered activation energy — vigorous oxygen gas bubbling!',
-    defaultQuestion: 'How does MnO₂ speed up H₂O₂ decomposition without being consumed?',
+    balancedColor: '#0EA5E9',
+    excessAColor: '#0284C7',
+    excessBColor: '#059669',
+    balancedTitle: 'STEADY O₂ EVOLUTION',
+    balancedObs: 'Controlled oxygen gas bubbles & mild warmth — ideal lab rate!',
+    excessAObs: 'Excess H₂O₂! Reaction is slow without enough catalyst.',
+    excessBObs: 'Excess MnO₂! Violent foaming & rapid steam — risk of beaker overflow!',
+    defaultQuestion: 'Why does adding too much MnO₂ cause rapid foaming?',
   },
   {
     id: 'copper_zn_v1',
     title: '3. Metal Displacement',
+    aim: 'Displace Copper from 20 mL CuSO₄ using 10 mL Zinc.',
     equation: 'CuSO₄ + Zn → ZnSO₄ + Cu↓',
-    guide: 'Step 1: Pour Blue CuSO₄ -> Step 2: Add Zinc (Zn) to displace Copper!',
     reagents: [
-      { id: 'CUSO4', formula: 'CuSO₄', name: 'Copper Sulfate', color: '#2563EB' },
-      { id: 'ZN', formula: 'Zn', name: 'Zinc Granules', color: '#94A3B8' },
+      { id: 'CUSO4', formula: 'CuSO₄', name: 'Copper Sulfate', color: '#2563EB', targetMl: 20 },
+      { id: 'ZN', formula: 'Zn', name: 'Zinc Suspension', color: '#94A3B8', targetMl: 10 },
     ],
     initialColor: '#2563EB',
-    finalColor: '#CBD5E1',
+    balancedColor: '#CBD5E1',
+    excessAColor: '#3B82F6',
+    excessBColor: '#64748B',
     precipitateColor: '#B45309',
-    reactionTitle: 'COPPER PRECIPITATE!',
-    observation: 'Blue CuSO₄ turned clear ZnSO₄ as reddish-brown Copper settled at bottom!',
-    defaultQuestion: 'Why does Zinc displace Copper from Copper Sulfate solution?',
+    balancedTitle: 'COPPER DISPLACED!',
+    balancedObs: 'Blue CuSO₄ turned clear ZnSO₄ with reddish-brown Copper at the bottom!',
+    excessAObs: 'Excess CuSO₄! Solution remains blue — add more Zinc to complete displacement.',
+    excessBObs: 'Excess Zinc! Unreacted grey Zinc granules settled with Copper.',
+    defaultQuestion: 'Why does the blue color fade as Zinc reacts with CuSO₄?',
   },
   {
     id: 'fizz_co2_v1',
-    title: '4. Effervescent CO₂ Fizz',
+    title: '4. CO₂ Effervescence',
+    aim: 'React 20 mL Vinegar with 10 mL Baking Soda.',
     equation: 'NaHCO₃ + CH₃COOH → CH₃COONa + H₂O + CO₂↑',
-    guide: 'Step 1: Pour Vinegar (CH₃COOH) -> Step 2: Add Baking Soda (NaHCO₃)!',
     reagents: [
-      { id: 'VINEGAR', formula: 'CH₃COOH', name: 'Acetic Acid', color: '#F59E0B' },
-      { id: 'SODA', formula: 'NaHCO₃', name: 'Baking Soda', color: '#F472B6' },
+      { id: 'VINEGAR', formula: 'CH₃COOH', name: 'Acetic Acid', color: '#F59E0B', targetMl: 20 },
+      { id: 'SODA', formula: 'NaHCO₃', name: 'Baking Soda', color: '#F472B6', targetMl: 10 },
     ],
     initialColor: '#F59E0B',
-    finalColor: '#FBBF24',
-    reactionTitle: 'CO₂ EFFERVESCENCE!',
-    observation: 'Intense carbon dioxide foam & rapid fizzing bubbles observed!',
-    defaultQuestion: 'Why does baking soda and vinegar produce rapid CO₂ gas?',
+    balancedColor: '#FBBF24',
+    excessAColor: '#D97706',
+    excessBColor: '#EC4899',
+    balancedTitle: 'CO₂ GAS RELEASED!',
+    balancedObs: 'Crisp carbon dioxide effervescence without overflowing the flask.',
+    excessAObs: 'Excess Vinegar! Mild fizzing; unreacted acetic acid remains.',
+    excessBObs: 'Excess Baking Soda! Intense foam eruption — flask nearly overflowing!',
+    defaultQuestion: 'What happens if we double the Baking Soda quantity?',
   },
 ];
 
@@ -110,11 +141,11 @@ export default function AIScienceLabScreen() {
   const [expIdx, setExpIdx] = useState(0);
   const exp = EXPERIMENTS[expIdx];
 
-  const [addedIds, setAddedIds] = useState<string[]>([]);
+  const [volA, setVolA] = useState(0);
+  const [volB, setVolB] = useState(0);
   const [activeReagent, setActiveReagent] = useState<ReagentSpec>(exp.reagents[0]);
   const [isPouring, setIsPouring] = useState(false);
-  const [fillLevel, setFillLevel] = useState(28);
-  const [tempC, setTempC] = useState(35);
+  const [tempC, setTempC] = useState(25);
   const [question, setQuestion] = useState(exp.defaultQuestion);
   const [aiResponse, setAiResponse] = useState<string | null>(null);
   const [quota, setQuota] = useState(25);
@@ -123,38 +154,53 @@ export default function AIScienceLabScreen() {
   const [error, setError] = useState<string | null>(null);
   const pourTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const reactionComplete = addedIds.includes(exp.reagents[0].id) && addedIds.includes(exp.reagents[1].id);
-  const flaskColor = reactionComplete
-    ? exp.finalColor
-    : addedIds.includes(exp.reagents[0].id)
-      ? exp.initialColor
-      : addedIds.includes(exp.reagents[1].id)
-        ? exp.reagents[1].color
-        : '#334155';
+  const totalMl = volA + volB;
+  const fillLevel = Math.min(92, Math.max(8, Math.round((totalMl / 60) * 85)));
 
-  const reactionRate = reactionComplete ? Math.min(100, 65 + Math.round((tempC / 100) * 35)) : addedIds.length * 30;
+  const targetA = exp.reagents[0].targetMl;
+  const targetB = exp.reagents[1].targetMl;
+  const hasBoth = volA > 0 && volB > 0;
+  const isExcessA = hasBoth && volA - targetA > (volB - targetB) + 5;
+  const isExcessB = hasBoth && volB - targetB > (volA - targetA) + 5;
+  const isBalanced = hasBoth && !isExcessA && !isExcessB && volA >= targetA && volB >= targetB;
+
+  const flaskColor = !hasBoth
+    ? volA > 0
+      ? exp.initialColor
+      : volB > 0
+        ? exp.reagents[1].color
+        : '#1E293B'
+    : isExcessA
+      ? exp.excessAColor
+      : isExcessB
+        ? exp.excessBColor
+        : exp.balancedColor;
+
+  const reactionRate = hasBoth ? (isExcessB ? 95 : isBalanced ? 70 : 45) : 0;
 
   const tubeRotate = useSharedValue(0);
   const tubeTranslateX = useSharedValue(0);
   const tubeTranslateY = useSharedValue(0);
   const streamHeight = useSharedValue(0);
   const streamOpacity = useSharedValue(0);
-  const liquidHeightPct = useSharedValue(28);
+  const liquidHeightPct = useSharedValue(8);
   const flaskPulse = useSharedValue(1);
   const bubble1Y = useSharedValue(0);
   const bubble2Y = useSharedValue(0);
   const bubble3Y = useSharedValue(0);
-  const steamY = useSharedValue(0);
-  const steamOpacity = useSharedValue(0.2);
+  const flameScale = useSharedValue(1);
 
   useEffect(() => {
-    const duration = Math.max(450, 2100 - reactionRate * 16);
-    bubble1Y.value = withRepeat(withTiming(-70, { duration, easing: Easing.out(Easing.quad) }), -1, false);
-    bubble2Y.value = withRepeat(withTiming(-80, { duration: Math.round(duration * 0.85), easing: Easing.out(Easing.quad) }), -1, false);
-    bubble3Y.value = withRepeat(withTiming(-62, { duration: Math.round(duration * 1.15), easing: Easing.out(Easing.quad) }), -1, false);
-    steamY.value = withRepeat(withTiming(-24, { duration: Math.max(850, duration), easing: Easing.inOut(Easing.sin) }), -1, true);
-    steamOpacity.value = withRepeat(withTiming(reactionComplete ? 0.9 : 0.2, { duration: 850 }), -1, true);
-  }, [reactionRate, reactionComplete]);
+    const duration = Math.max(380, 2000 - reactionRate * 16);
+    bubble1Y.value = withRepeat(withTiming(-75, { duration, easing: Easing.out(Easing.quad) }), -1, false);
+    bubble2Y.value = withRepeat(withTiming(-85, { duration: Math.round(duration * 0.8), easing: Easing.out(Easing.quad) }), -1, false);
+    bubble3Y.value = withRepeat(withTiming(-65, { duration: Math.round(duration * 1.1), easing: Easing.out(Easing.quad) }), -1, false);
+    flameScale.value = withRepeat(
+      withSequence(withTiming(1.18, { duration: 280 }), withTiming(0.92, { duration: 280 })),
+      -1,
+      true
+    );
+  }, [reactionRate]);
 
   useEffect(() => {
     liquidHeightPct.value = withSpring(fillLevel, { damping: 14 });
@@ -169,35 +215,39 @@ export default function AIScienceLabScreen() {
   const selectExperiment = (index: number) => {
     const next = EXPERIMENTS[index];
     setExpIdx(index);
-    setAddedIds([]);
+    setVolA(0);
+    setVolB(0);
     setActiveReagent(next.reagents[0]);
-    setFillLevel(28);
+    setTempC(25);
     setQuestion(next.defaultQuestion);
     setAiResponse(null);
   };
 
-  const pourReagent = (reagent: ReagentSpec) => {
+  const pourReagent = (slot: 0 | 1, amountMl: number) => {
     if (isPouring) return;
+    const reagent = exp.reagents[slot];
     setActiveReagent(reagent);
     setIsPouring(true);
 
-    tubeTranslateX.value = withTiming(18, { duration: 240 });
-    tubeTranslateY.value = withTiming(-10, { duration: 240 });
-    tubeRotate.value = withTiming(52, { duration: 260 });
+    tubeTranslateX.value = withTiming(18, { duration: 220 });
+    tubeTranslateY.value = withTiming(-8, { duration: 220 });
+    tubeRotate.value = withTiming(52, { duration: 240 });
 
     if (pourTimerRef.current) clearTimeout(pourTimerRef.current);
     pourTimerRef.current = setTimeout(() => {
       streamOpacity.value = 1;
       streamHeight.value = withSequence(
-        withTiming(78, { duration: 220 }),
-        withTiming(78, { duration: 380 }),
-        withTiming(0, { duration: 180 })
+        withTiming(76, { duration: 200 }),
+        withTiming(76, { duration: 320 }),
+        withTiming(0, { duration: 160 })
       );
 
-      setAddedIds((prev) => (prev.includes(reagent.id) ? prev : [...prev, reagent.id]));
-      setFillLevel((lvl) => Math.min(84, lvl + 24));
-      setScoreA((s) => s + 10);
-      flaskPulse.value = withSequence(withTiming(1.07, { duration: 150 }), withSpring(1));
+      if (slot === 0) setVolA((v) => Math.min(50, v + amountMl));
+      else setVolB((v) => Math.min(50, v + amountMl));
+
+      setTempC((t) => Math.min(95, t + (slot === 1 ? 8 : 2)));
+      setScoreA((s) => s + 5);
+      flaskPulse.value = withSequence(withTiming(1.06, { duration: 140 }), withSpring(1));
 
       setTimeout(() => {
         streamOpacity.value = 0;
@@ -205,8 +255,8 @@ export default function AIScienceLabScreen() {
         tubeTranslateX.value = withSpring(0);
         tubeTranslateY.value = withSpring(0);
         setIsPouring(false);
-      }, 640);
-    }, 260);
+      }, 560);
+    }, 240);
   };
 
   const runAssistant = async () => {
@@ -217,7 +267,12 @@ export default function AIScienceLabScreen() {
       const res = await mockClient.runAIScienceLab({
         school_id: session.school_id,
         experiment_id: exp.id,
-        parameters: { temperature_c: tempC, equation: exp.equation, reacted: String(reactionComplete) },
+        parameters: {
+          temperature_c: tempC,
+          reagent_a_ml: volA,
+          reagent_b_ml: volB,
+          status: isBalanced ? 'BALANCED' : isExcessA ? 'EXCESS_A' : isExcessB ? 'EXCESS_B' : 'INCOMPLETE',
+        },
         student_question: question,
       });
       setAiResponse(res.ai_response);
@@ -240,20 +295,20 @@ export default function AIScienceLabScreen() {
   const b1Style = useAnimatedStyle(() => ({ transform: [{ translateY: bubble1Y.value }] }));
   const b2Style = useAnimatedStyle(() => ({ transform: [{ translateY: bubble2Y.value }] }));
   const b3Style = useAnimatedStyle(() => ({ transform: [{ translateY: bubble3Y.value }] }));
-  const steamStyle = useAnimatedStyle(() => ({ opacity: steamOpacity.value, transform: [{ translateY: steamY.value }] }));
+  const flameStyle = useAnimatedStyle(() => ({ transform: [{ scale: flameScale.value }] }));
 
   return (
     <GameShell
-      title="AI Science Lab (8th–10th)"
+      title="AI Science Lab Practical"
       sessionId={params.sessionId}
       syncMode={params.syncMode}
       format={params.format}
       scoreA={scoreA}
       scoreB={0}
       labelA="Lab Score"
-      labelB="Experiments"
+      labelB="Practical"
     >
-      {/* Experiment Selector Tabs */}
+      {/* Experiment Tabs */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {EXPERIMENTS.map((item, idx) => {
@@ -280,134 +335,201 @@ export default function AIScienceLabScreen() {
         </View>
       </ScrollView>
 
-      {/* Guided Chemistry Bench */}
-      <View style={{ backgroundColor: '#0F172A', borderRadius: 18, padding: 16, borderWidth: 1, borderColor: '#334155', marginBottom: 14 }}>
+      {/* Lab Assignment Sheet */}
+      <View style={{ backgroundColor: '#1E293B', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#334155', marginBottom: 12 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-            <FlaskConical size={20} color="#38BDF8" />
-            <Text style={{ fontSize: 15, fontWeight: '800', color: '#F8FAFC', flex: 1 }}>{exp.title}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <ClipboardList size={16} color="#38BDF8" />
+            <Text style={{ color: '#38BDF8', fontSize: 12, fontWeight: '800' }}>LAB ASSIGNMENT</Text>
           </View>
           <StatusPill label={`Quota ${quota}/hr`} tone="primary" />
         </View>
 
-        {/* Balanced Equation & Clear Step-by-Step Guide */}
-        <View style={{ backgroundColor: '#1E293B', borderRadius: 12, padding: 10, borderWidth: 1, borderColor: '#334155', marginBottom: 12 }}>
-          <Text style={{ color: '#38BDF8', fontSize: 13, fontWeight: '800' }}>{exp.equation}</Text>
-          <Text style={{ color: '#CBD5E1', fontSize: 12, marginTop: 4 }}>{exp.guide}</Text>
+        <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '700' }}>{exp.aim}</Text>
+        <Text style={{ color: '#34D399', fontSize: 12, fontWeight: '800', marginTop: 4 }}>{exp.equation}</Text>
+
+        {/* Step-by-Step Practical Checklist */}
+        <View style={{ marginTop: 10, gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <CheckCircle2 size={14} color={volA >= targetA ? '#34D399' : '#64748B'} />
+            <Text style={{ color: volA >= targetA ? '#34D399' : '#CBD5E1', fontSize: 12 }}>
+              Step 1: Pour {targetA} mL of {exp.reagents[0].formula} ({volA} mL added)
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <CheckCircle2 size={14} color={volB >= targetB ? '#34D399' : '#64748B'} />
+            <Text style={{ color: volB >= targetB ? '#34D399' : '#CBD5E1', fontSize: 12 }}>
+              Step 2: Pour {targetB} mL of {exp.reagents[1].formula} ({volB} mL added)
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Visual Chemistry Bench */}
+      <View style={{ backgroundColor: '#0F172A', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: '#334155', marginBottom: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', height: 210, paddingBottom: 14 }}>
+          {/* Pouring Test Tube */}
+          <View style={{ alignItems: 'center', justifyContent: 'flex-start', height: 175 }}>
+            <Animated.View style={[{ alignItems: 'center' }, pourTubeStyle]}>
+              <Svg width={46} height={98} viewBox="0 0 46 98">
+                <Rect x="10" y="6" width="26" height="6" rx="3" fill="#94A3B8" />
+                <Path d="M14 12 L14 76 Q14 90 23 90 Q32 90 32 76 L32 12 Z" fill="#0F172A" stroke="#CBD5E1" strokeWidth="2.5" />
+                <Path d="M16 40 L16 76 Q16 87 23 87 Q30 87 30 76 L30 40 Z" fill={activeReagent.color} opacity={0.95} />
+                <Line x1="18" y1="24" x2="18" y2="66" stroke="#FFFFFF" strokeWidth="1.5" opacity={0.25} />
+              </Svg>
+            </Animated.View>
+            <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700', marginTop: 4 }}>{activeReagent.formula}</Text>
+          </View>
+
+          {/* Pouring Stream */}
+          <View style={{ position: 'absolute', left: '46%', top: 44, alignItems: 'center', zIndex: 10 }}>
+            <Animated.View style={[{ width: 6, borderRadius: 99, backgroundColor: activeReagent.color }, streamStyle]} />
+          </View>
+
+          {/* Graduated Reaction Beaker + Bunsen Burner */}
+          <Animated.View style={[{ alignItems: 'center' }, flaskStyle]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 }}>
+              {isExcessA || isExcessB ? (
+                <AlertTriangle size={14} color="#F59E0B" />
+              ) : (
+                <Sparkles size={14} color={isBalanced ? '#34D399' : '#BAE6FD'} />
+              )}
+              <Text style={{ color: isExcessA || isExcessB ? '#F59E0B' : isBalanced ? '#34D399' : '#BAE6FD', fontSize: 11, fontWeight: '800' }}>
+                {isExcessA
+                  ? 'EXCESS REAGENT A!'
+                  : isExcessB
+                    ? 'OVERFLOW / EXOTHERMIC!'
+                    : isBalanced
+                      ? exp.balancedTitle
+                      : `${totalMl} mL IN FLASK`}
+              </Text>
+            </View>
+
+            {/* Graduated Beaker */}
+            <View
+              style={{
+                width: 122,
+                height: 132,
+                borderBottomLeftRadius: 22,
+                borderBottomRightRadius: 22,
+                borderTopLeftRadius: 6,
+                borderTopRightRadius: 6,
+                borderWidth: 3,
+                borderColor: isExcessB ? '#F59E0B' : isBalanced ? '#34D399' : '#CBD5E1',
+                backgroundColor: '#0B1120',
+                overflow: 'hidden',
+                justifyContent: 'flex-end',
+                position: 'relative',
+              }}
+            >
+              {/* Graduation Tick Marks */}
+              <View style={{ position: 'absolute', right: 6, top: 24, bottom: 16, justifyContent: 'space-between', zIndex: 5 }}>
+                <Text style={{ fontSize: 8, color: '#64748B', fontWeight: '700' }}>60mL</Text>
+                <Text style={{ fontSize: 8, color: '#64748B', fontWeight: '700' }}>40mL</Text>
+                <Text style={{ fontSize: 8, color: '#64748B', fontWeight: '700' }}>20mL</Text>
+              </View>
+
+              <Animated.View style={[{ width: '100%', backgroundColor: flaskColor, opacity: 0.9, position: 'relative' }, liquidStyle]}>
+                {/* Foam layer when excess B */}
+                {isExcessB && (
+                  <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 10, backgroundColor: '#FFFFFF', opacity: 0.65 }} />
+                )}
+                {hasBoth && (
+                  <>
+                    <Animated.View style={[{ position: 'absolute', left: 18, bottom: 8, width: 10, height: 10, borderRadius: 5, backgroundColor: '#FFFFFF', opacity: 0.7 }, b1Style]} />
+                    <Animated.View style={[{ position: 'absolute', left: 50, bottom: 4, width: 14, height: 14, borderRadius: 7, backgroundColor: '#FFFFFF', opacity: 0.6 }, b2Style]} />
+                    <Animated.View style={[{ position: 'absolute', right: 20, bottom: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF', opacity: 0.75 }, b3Style]} />
+                    {exp.precipitateColor && (
+                      <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 12, backgroundColor: exp.precipitateColor }} />
+                    )}
+                  </>
+                )}
+              </Animated.View>
+            </View>
+
+            {/* Bunsen Burner Flame */}
+            <View style={{ alignItems: 'center', marginTop: 2 }}>
+              {tempC >= 35 && (
+                <Animated.View style={flameStyle}>
+                  <Flame size={18} color={tempC >= 60 ? '#38BDF8' : '#F97316'} fill={tempC >= 60 ? '#38BDF8' : '#FBBF24'} />
+                </Animated.View>
+              )}
+              <View style={{ width: 64, height: 6, borderRadius: 3, backgroundColor: '#475569' }} />
+            </View>
+          </Animated.View>
         </View>
 
-        {/* Animated Pouring & Reaction Stage */}
-        <View style={{ backgroundColor: '#1E293B', borderRadius: 14, padding: 14, borderWidth: 1, borderColor: '#334155', marginBottom: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', height: 185 }}>
-            <View style={{ alignItems: 'center', justifyContent: 'flex-start', height: 165 }}>
-              <Animated.View style={[{ alignItems: 'center' }, pourTubeStyle]}>
-                <Svg width={44} height={96} viewBox="0 0 44 96">
-                  <Rect x="10" y="6" width="24" height="6" rx="3" fill="#94A3B8" />
-                  <Path d="M14 12 L14 74 Q14 88 22 88 Q30 88 30 74 L30 12 Z" fill="#0F172A" stroke="#CBD5E1" strokeWidth="2.5" />
-                  <Path d="M16 42 L16 74 Q16 85 22 85 Q28 85 28 74 L28 42 Z" fill={activeReagent.color} opacity={0.95} />
-                </Svg>
-              </Animated.View>
-              <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700', marginTop: 4 }}>{activeReagent.formula}</Text>
-            </View>
-
-            <View style={{ position: 'absolute', left: '46%', top: 44, alignItems: 'center', zIndex: 10 }}>
-              <Animated.View style={[{ width: 6, borderRadius: 99, backgroundColor: activeReagent.color }, streamStyle]} />
-            </View>
-
-            <Animated.View style={[{ alignItems: 'center' }, flaskStyle]}>
-              <Animated.View style={[{ flexDirection: 'row', gap: 6, marginBottom: 4 }, steamStyle]}>
-                <Sparkles size={14} color={reactionComplete ? '#34D399' : '#BAE6FD'} />
-                <Text style={{ color: reactionComplete ? '#34D399' : '#BAE6FD', fontSize: 11, fontWeight: '800' }}>
-                  {reactionComplete ? exp.reactionTitle : 'ADD BOTH REAGENTS'}
-                </Text>
-              </Animated.View>
-
+        {/* Quantity Controls per Reagent */}
+        <View style={{ gap: 8, marginTop: 6 }}>
+          {exp.reagents.map((r, idx) => {
+            const curVol = idx === 0 ? volA : volB;
+            return (
               <View
+                key={r.id}
                 style={{
-                  width: 116,
-                  height: 126,
-                  borderBottomLeftRadius: 22,
-                  borderBottomRightRadius: 22,
-                  borderTopLeftRadius: 6,
-                  borderTopRightRadius: 6,
-                  borderWidth: 3,
-                  borderColor: reactionComplete ? '#34D399' : '#CBD5E1',
-                  backgroundColor: '#0F172A',
-                  overflow: 'hidden',
-                  justifyContent: 'flex-end',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  backgroundColor: '#1E293B',
+                  padding: 10,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: r.color,
                 }}
               >
-                <Animated.View style={[{ width: '100%', backgroundColor: flaskColor, opacity: 0.9, position: 'relative' }, liquidStyle]}>
-                  {reactionComplete && (
-                    <>
-                      <Animated.View style={[{ position: 'absolute', left: 18, bottom: 8, width: 10, height: 10, borderRadius: 5, backgroundColor: '#FFFFFF', opacity: 0.7 }, b1Style]} />
-                      <Animated.View style={[{ position: 'absolute', left: 52, bottom: 4, width: 14, height: 14, borderRadius: 7, backgroundColor: '#FFFFFF', opacity: 0.6 }, b2Style]} />
-                      <Animated.View style={[{ position: 'absolute', right: 16, bottom: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF', opacity: 0.75 }, b3Style]} />
-                      {exp.precipitateColor && (
-                        <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 12, backgroundColor: exp.precipitateColor }} />
-                      )}
-                    </>
-                  )}
-                </Animated.View>
-              </View>
-            </Animated.View>
-          </View>
-
-          {/* Two Step-by-Step Reagent Pour Buttons + Reset */}
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-            {exp.reagents.map((r, i) => {
-              const done = addedIds.includes(r.id);
-              return (
-                <Pressable
-                  key={r.id}
-                  disabled={isPouring}
-                  onPress={() => pourReagent(r)}
-                  style={{
-                    flex: 1,
-                    paddingVertical: 10,
-                    paddingHorizontal: 10,
-                    borderRadius: 12,
-                    backgroundColor: done ? '#065F46' : '#0F172A',
-                    borderWidth: 1.5,
-                    borderColor: done ? '#34D399' : r.color,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
-                  }}
-                >
-                  {done ? <CheckCircle2 size={14} color="#34D399" /> : <Beaker size={14} color={r.color} />}
-                  <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '800' }}>
-                    {i + 1}. Pour {r.formula}
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: '#F8FAFC', fontWeight: '800', fontSize: 13 }}>
+                    {r.formula} ({r.name})
                   </Text>
-                </Pressable>
-              );
-            })}
-            <Pressable
-              onPress={() => selectExperiment(expIdx)}
-              style={{ padding: 10, borderRadius: 12, backgroundColor: '#334155', justifyContent: 'center' }}
-            >
-              <RotateCcw size={16} color="#F8FAFC" />
-            </Pressable>
-          </View>
-
-          <Text style={{ color: reactionComplete ? '#34D399' : '#94A3B8', fontSize: 12, fontWeight: '700', marginTop: 10 }}>
-            {reactionComplete
-              ? exp.observation
-              : `Added ${addedIds.length}/2 reagents — pour both tubes above to trigger the reaction!`}
-          </Text>
+                  <Text style={{ color: '#94A3B8', fontSize: 11 }}>
+                    Added: {curVol} mL • Target: {r.targetMl} mL
+                  </Text>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  <Pressable
+                    disabled={isPouring}
+                    onPress={() => pourReagent(idx as 0 | 1, 10)}
+                    style={{ backgroundColor: r.color, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 8 }}
+                  >
+                    <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>+10 mL</Text>
+                  </Pressable>
+                  <Pressable
+                    disabled={isPouring}
+                    onPress={() => pourReagent(idx as 0 | 1, 20)}
+                    style={{ backgroundColor: '#334155', paddingHorizontal: 10, paddingVertical: 8, borderRadius: 8 }}
+                  >
+                    <Text style={{ color: '#F8FAFC', fontSize: 11, fontWeight: '800' }}>+20 mL</Text>
+                  </Pressable>
+                </View>
+              </View>
+            );
+          })}
         </View>
 
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ color: '#F8FAFC', fontWeight: '700' }}>Temperature: {tempC}°C</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable onPress={() => setTempC((t) => Math.max(10, t - 10))} style={{ backgroundColor: '#334155', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 }}>
-              <Text style={{ color: '#F8FAFC', fontWeight: '800' }}>-10°</Text>
-            </Pressable>
-            <Pressable onPress={() => setTempC((t) => Math.min(100, t + 10))} style={{ backgroundColor: '#334155', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 }}>
-              <Text style={{ color: '#F8FAFC', fontWeight: '800' }}>+10°</Text>
-            </Pressable>
-          </View>
+        {/* Live Observation + Reset */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, gap: 10 }}>
+          <Text
+            style={{
+              flex: 1,
+              color: isExcessA || isExcessB ? '#FBBF24' : isBalanced ? '#34D399' : '#94A3B8',
+              fontSize: 12,
+              fontWeight: '700',
+            }}
+          >
+            {isExcessA
+              ? exp.excessAObs
+              : isExcessB
+                ? exp.excessBObs
+                : isBalanced
+                  ? exp.balancedObs
+                  : 'Follow Steps 1 & 2 above — try adding extra mL to see what happens!'}
+          </Text>
+          <Pressable
+            onPress={() => selectExperiment(expIdx)}
+            style={{ padding: 10, borderRadius: 10, backgroundColor: '#334155' }}
+          >
+            <RotateCcw size={16} color="#F8FAFC" />
+          </Pressable>
         </View>
       </View>
 
@@ -421,7 +543,7 @@ export default function AIScienceLabScreen() {
         <TextInput
           value={question}
           onChangeText={setQuestion}
-          placeholder="Ask about your hypothesis..."
+          placeholder="Ask about your observation..."
           placeholderTextColor="#64748B"
           style={{ backgroundColor: '#0F172A', color: '#F8FAFC', borderRadius: 10, padding: 10, marginBottom: 10, fontSize: 14 }}
         />
